@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gifting Curation — First Principles</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #FAFAFA;
+    --white: #FFFFFF;
+    --surface: #F3F4F6;
+    --border: #E5E7EB;
+    --border-strong: #D1D5DB;
+    --text: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #9CA3AF;
+    --orange: #FC8019;
+    --orange-light: #FFF4EC;
+    --orange-dark: #E06C00;
+    --green: #059669;
+    --green-light: #ECFDF5;
+    --green-bg: #D1FAE5;
+    --red: #DC2626;
+    --red-light: #FEF2F2;
+    --blue: #2563EB;
+    --blue-light: #EFF6FF;
+    --yellow: #D97706;
+    --yellow-light: #FFFBEB;
+    --purple: #7C3AED;
+    --purple-light: #F5F3FF;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .deck { position: relative; height: 100vh; width: 100vw; }
+  .slide {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    padding: 28px 44px 44px;
+    display: none;
+    flex-direction: column;
+    background: var(--white);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    overflow-y: auto;
+  }
+  .slide.active { display: flex; opacity: 1; }
+  .slide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--orange);
+    flex-shrink: 0;
+  }
+  .slide-header .section-label {
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--orange);
+  }
+  .slide-header .page-num {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .nav {
+    position: fixed;
+    bottom: 16px;
+    right: 24px;
+    display: flex;
+    gap: 6px;
+    z-index: 100;
+  }
+  .nav button {
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s;
+    box-shadow: var(--shadow-sm);
+  }
+  .nav button:hover { background: var(--gray-50); border-color: var(--border-strong); }
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: var(--orange);
+    transition: width 0.3s ease;
+    z-index: 100;
+  }
+  h1 { font-size: 56px; font-weight: 900; letter-spacing: -1.5px; line-height: 1.1; }
+  h2 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.25; color: var(--text); margin-bottom: 6px; }
+  h3 { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .subtitle { font-size: 18px; color: var(--text-secondary); font-weight: 400; line-height: 1.5; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-flat { background: var(--gray-50); border-radius: 10px; padding: 20px; }
+  .card-accent { background: var(--orange-light); border: 1px solid #FDDCBA; border-radius: 10px; padding: 20px; }
+  .card-green { background: var(--green-light); border: 1px solid #A7F3D0; border-radius: 10px; padding: 20px; }
+  .card-red { background: var(--red-light); border: 1px solid #FECACA; border-radius: 10px; padding: 20px; }
+  .card-blue { background: var(--blue-light); border: 1px solid #BFDBFE; border-radius: 10px; padding: 20px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .pill::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .pill-green { background: var(--green-bg); color: var(--green); }
+  .pill-yellow { background: #FEF3C7; color: var(--yellow); }
+  .pill-red { background: #FEE2E2; color: var(--red); }
+  .pill-blue { background: #DBEAFE; color: var(--blue); }
+  .pill-purple { background: #EDE9FE; color: var(--purple); }
+  .pill-gray { background: var(--gray-100); color: var(--text-muted); }
+  .stat-block { text-align: center; padding: 16px 10px; }
+  .stat-number { font-size: 38px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+  .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 6px; font-weight: 500; line-height: 1.3; }
+  .stat-number.green { color: var(--green); }
+  .stat-number.red { color: var(--red); }
+  .stat-number.orange { color: var(--orange); }
+  .stat-number.blue { color: var(--blue); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    text-align: left; padding: 8px 12px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--text-muted); border-bottom: 2px solid var(--border);
+  }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .font-mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 13px; }
+  .font-bold { font-weight: 700; }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-orange { color: var(--orange); }
+  .text-blue { color: var(--blue); }
+  .text-purple { color: var(--purple); }
+  .text-muted { color: var(--text-muted); }
+  .text-secondary { color: var(--text-secondary); }
+  ul.bullets { list-style: none; padding: 0; }
+  ul.bullets li {
+    padding: 5px 0 5px 22px;
+    position: relative;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+  ul.bullets li::before {
+    content: '';
+    position: absolute;
+    left: 2px; top: 13px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--orange);
+  }
+  ul.bullets li strong { color: var(--text); }
+  .tl { position: relative; padding-left: 24px; }
+  .tl::before { content: ''; position: absolute; left: 6px; top: 3px; bottom: 3px; width: 2px; background: var(--border); }
+  .tl-item { position: relative; margin-bottom: 16px; }
+  .tl-item:last-child { margin-bottom: 0; }
+  .tl-item::before {
+    content: ''; position: absolute; left: -21px; top: 4px;
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 2px solid var(--orange); background: var(--white);
+  }
+  .tl-item.done::before { background: var(--green); border-color: var(--green); }
+  .tl-item.active::before { background: var(--orange); border-color: var(--orange); }
+  .tl-item.future::before { background: var(--white); border-color: var(--border-strong); }
+  .tl-date { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+  .tl-title { font-size: 16px; font-weight: 700; color: var(--text); margin: 2px 0; }
+  .tl-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+  .flow-step {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: var(--gray-50); border-radius: 8px;
+    font-size: 15px; font-weight: 500;
+  }
+  .flow-arrow { text-align: center; color: var(--text-muted); font-size: 14px; padding: 2px 0; }
+  .callout {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px 20px; border-radius: 10px; border-left: 4px solid;
+  }
+  .callout-orange { background: var(--orange-light); border-color: var(--orange); }
+  .callout-green { background: var(--green-light); border-color: var(--green); }
+  .callout-red { background: var(--red-light); border-color: var(--red); }
+  .callout-blue { background: var(--blue-light); border-color: var(--blue); }
+  .callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .callout-text { font-size: 15px; line-height: 1.55; }
+  .callout-text strong { color: var(--text); }
+  .data-needed {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #FEF3C7; color: #92400E; padding: 2px 10px;
+    border-radius: 4px; font-size: 13px; font-weight: 700;
+    border: 1px dashed #F59E0B;
+  }
+  .mt-6 { margin-top: 6px; } .mt-8 { margin-top: 8px; } .mt-10 { margin-top: 10px; }
+  .mt-12 { margin-top: 12px; } .mt-16 { margin-top: 16px; } .mt-20 { margin-top: 20px; }
+  .mb-6 { margin-bottom: 6px; } .mb-8 { margin-bottom: 8px; } .mb-10 { margin-bottom: 10px; }
+  .mb-12 { margin-bottom: 12px; } .mb-16 { margin-bottom: 16px; }
+  .flex-1 { flex: 1; }
+  .flex-col { display: flex; flex-direction: column; }
+  .gap-10 { gap: 10px; } .gap-12 { gap: 12px; } .gap-14 { gap: 14px; } .gap-16 { gap: 16px; }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+<!-- ===================== SLIDE 1: TITLE ===================== -->
+<div class="slide active" id="s1">
+  <div style="display:flex; flex-direction:column; justify-content:center; height:100%;">
+    <span style="font-size:15px; font-weight:800; color:var(--orange); letter-spacing:2px; text-transform:uppercase; margin-bottom:12px;">CREW by Swiggy — Gifting</span>
+    <h1 style="font-size:58px; margin-bottom:20px;">Gifting Curation:<br/>The Road to 40%</h1>
+    <p style="font-size:24px; color:var(--text-secondary); font-weight:400; max-width:800px; line-height:1.5;">
+      First-principles breakdown of what needs to be true for gifting curation to convert — and the roadmap to get there.
+    </p>
+    <div style="display:flex; gap:32px; margin-top:40px; align-items:flex-end;">
+      <div>
+        <p style="font-size:48px; font-weight:900; color:var(--red);">16%</p>
+        <p style="font-size:14px; color:var(--text-muted);">Conversion today<br/>(1st curation)</p>
+      </div>
+      <div style="display:flex; align-items:center; color:var(--text-muted); font-size:28px; padding-bottom:18px;">&#8594;</div>
+      <div>
+        <p style="font-size:48px; font-weight:900; color:var(--green);">40%</p>
+        <p style="font-size:14px; color:var(--text-muted);">Target conversion</p>
+      </div>
+    </div>
+    <p style="font-size:14px; color:var(--text-muted); margin-top:12px; line-height:1.5;">Data shows 46% conversion observed when 4 recommendation rounds are completed — validating that the multi-round loop works.</p>
+    <p style="font-size:15px; color:var(--text-muted); margin-top:32px;">April 2026</p>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 2: THE PROBLEM ===================== -->
+<div class="slide" id="s2">
+  <div class="slide-header">
+    <span class="section-label">The Problem</span>
+    <span class="page-num">2 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px;">Two problems compound each other. The options we send aren't great — and even when they are, the experience is too slow for customers to stay engaged.</h2>
+  <p class="subtitle mb-16">Curation quality and operational speed are both broken. Fixing one without the other doesn't move conversion. The curated options sent today — even manually by captains and curators — aren't consistently relevant. And the process of finding products and checking availability takes so long that customers ghost before a second round can happen.</p>
+
+  <div class="grid-2" style="margin-bottom:16px;">
+    <div class="card-red" style="padding:24px;">
+      <h3 style="color:var(--red); font-size:18px; margin-bottom:12px;">Problem 1: Options aren't good enough</h3>
+      <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin-bottom:14px;">
+        The curated products sent to customers today — even the manually curated ones — aren't consistently relevant. Templates and catalog coverage have gaps. The curation logic needs improvement. <strong style="color:var(--text);">We're currently building the relevance engine</strong> (annotations, kappa scoring, curation logic improvements), but today the first curation often misses.
+      </p>
+      <div style="display:flex; gap:12px;">
+        <div class="stat-block" style="flex:1; background:white; border-radius:8px; border:1px solid #FECACA;">
+          <p class="stat-number red" style="font-size:32px;">16%</p>
+          <p class="stat-label">1st curation conversion</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="border:2px solid var(--orange); padding:24px;">
+      <h3 style="color:var(--orange); font-size:18px; margin-bottom:12px;">Problem 2: Even good options take too long</h3>
+      <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin-bottom:14px;">
+        FMR is <strong style="color:var(--red);">50 minutes.</strong> Target is 10. The bottleneck is <strong style="color:var(--text);">curators spending time finding products AND captains manually checking availability and serviceability.</strong> Even if we perfect relevance, FMR stays high without availability automation.
+      </p>
+      <div style="display:flex; gap:12px;">
+        <div class="stat-block" style="flex:1; background:var(--orange-light); border-radius:8px;">
+          <p class="stat-number orange" style="font-size:32px;">50 min</p>
+          <p class="stat-label">FMR today</p>
+        </div>
+        <div class="stat-block" style="flex:1; background:var(--green-light); border-radius:8px;">
+          <p class="stat-number green" style="font-size:32px;">10 min</p>
+          <p class="stat-label">FMR target</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card-flat">
+      <h3 style="font-size:16px;">Why both must be solved together</h3>
+      <p style="font-size:15px; color:var(--text-secondary); line-height:1.6;">
+        Great relevance with 50 min FMR = customers ghost before round 2. Fast FMR with bad relevance = customers reject quickly. <strong style="color:var(--text);">The 40% target requires both:</strong> options good enough to engage on, delivered fast enough to iterate 4 times. Data shows 46% conversion observed when 4 rounds complete — but 4 rounds at 50 min each is 3+ hours. Nobody waits that long.
+      </p>
+    </div>
+    <div class="callout callout-orange">
+      <span class="callout-icon">&#128161;</span>
+      <div class="callout-text">
+        <strong>The compounding effect:</strong> Relevance and availability/serviceability are parallel prerequisites. Together they unlock fast FMR. Fast FMR unlocks the multi-round feedback loop. The loop is what gets us from 16% to 40%. Every slide that follows maps to this chain.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 3: THE 5 THINGS ===================== -->
+<div class="slide" id="s3">
+  <div class="slide-header">
+    <span class="section-label">What Needs to Be True</span>
+    <span class="page-num">3 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">For gifting curation to convert, 5 things must be true. They unlock each other in sequence.</h2>
+  <p class="subtitle mb-12">Relevance and availability are parallel prerequisites — both must work for speed to improve. Speed enables the feedback loop. The loop is what drives conversion from 16% to 40%. Miss any link and the whole thing stalls.</p>
+
+  <!-- Dependency flow diagram -->
+  <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:20px; flex-shrink:0;">
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <div style="background:var(--orange-light); border:2px solid var(--orange); border-radius:8px; padding:10px 20px; text-align:center;">
+        <p style="font-size:14px; font-weight:800; color:var(--orange-dark);">&#127919; Relevance <span class="pill pill-yellow" style="font-size:10px; margin-left:6px;">Building</span></p>
+      </div>
+      <div style="background:var(--green-light); border:2px solid var(--green); border-radius:8px; padding:10px 20px; text-align:center;">
+        <p style="font-size:14px; font-weight:800; color:var(--green);">&#9989; Availability &amp; Serviceability</p>
+      </div>
+    </div>
+    <div style="font-size:24px; color:var(--text-muted); font-weight:700;">&#8594;</div>
+    <div style="background:var(--red-light); border:2px solid var(--red); border-radius:8px; padding:10px 20px; text-align:center;">
+      <p style="font-size:14px; font-weight:800; color:var(--red);">&#9889; Speed (FMR)</p>
+    </div>
+    <div style="font-size:24px; color:var(--text-muted); font-weight:700;">&#8594;</div>
+    <div style="background:var(--blue-light); border:2px solid var(--blue); border-radius:8px; padding:10px 20px; text-align:center;">
+      <p style="font-size:14px; font-weight:800; color:var(--blue);">&#128260; Feedback Loop</p>
+    </div>
+    <div style="font-size:24px; color:var(--text-muted); font-weight:700;">&#8594;</div>
+    <div style="background:var(--green-bg); border:2px solid var(--green); border-radius:8px; padding:10px 20px; text-align:center;">
+      <p style="font-size:14px; font-weight:800; color:var(--green);">40% Conversion</p>
+    </div>
+  </div>
+
+  <div class="grid-5" style="flex:1; align-content:start;">
+
+    <div class="card" style="border-top:4px solid var(--orange); text-align:center; padding:20px 14px;">
+      <div style="display:flex; justify-content:center; margin-bottom:8px;">
+        <span class="pill pill-yellow">Building</span>
+      </div>
+      <h3 style="font-size:17px; color:var(--orange); margin-bottom:8px;">Relevant<br/>Options</h3>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.55;">
+        First curation must match intent. Today's options — even manual ones — aren't consistently good. <strong style="color:var(--text);">Annotations, kappa scoring, and curation logic improvements in progress.</strong>
+      </p>
+    </div>
+
+    <div class="card" style="border-top:4px solid var(--green); text-align:center; padding:20px 14px;">
+      <div style="display:flex; justify-content:center; margin-bottom:8px;">
+        <span class="pill pill-red">Prerequisite</span>
+      </div>
+      <h3 style="font-size:17px; color:var(--green); margin-bottom:8px;">Available<br/>&amp; Serviceable</h3>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.55;">
+        Products must be in stock and deliverable. <strong style="color:var(--text);">No automation today.</strong> Captains check manually — the #1 FMR killer. Urgent (40%) has a different supply chain entirely.
+      </p>
+    </div>
+
+    <div class="card" style="border-top:4px solid var(--red); text-align:center; padding:20px 14px;">
+      <div style="display:flex; justify-content:center; margin-bottom:8px;">
+        <span class="pill pill-red">50 min &#8594; 10 min</span>
+      </div>
+      <h3 style="font-size:17px; color:var(--red); margin-bottom:8px;">Fast<br/>(FMR)</h3>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.55;">
+        Options must reach customer in &lt;10 min. <strong style="color:var(--text);">Won't improve until both relevance AND availability are solved.</strong> Fixing one without the other doesn't meaningfully move FMR.
+      </p>
+    </div>
+
+    <div class="card" style="border-top:4px solid var(--blue); text-align:center; padding:20px 14px;">
+      <div style="display:flex; justify-content:center; margin-bottom:8px;">
+        <span class="pill pill-gray">Not started</span>
+      </div>
+      <h3 style="font-size:17px; color:var(--blue); margin-bottom:8px;">Feedback<br/>Loop</h3>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.55;">
+        Structured signals: like, dislike, "more like this." <strong style="color:var(--text);">16% &#8594; 40% depends on fast, smart iteration across 4 rounds.</strong> Today: free text + "select this" only.
+      </p>
+    </div>
+
+    <div class="card" style="border-top:4px solid var(--purple); text-align:center; padding:20px 14px;">
+      <div style="display:flex; justify-content:center; margin-bottom:8px;">
+        <span class="pill pill-gray">Planned</span>
+      </div>
+      <h3 style="font-size:17px; color:var(--purple); margin-bottom:8px;">Cohort<br/>Depth</h3>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.55;">
+        40 products per cohort today. Repeat users see stale options. <strong style="color:var(--text);">Expand to 80 with monthly refresh.</strong> Build memory of past recommendations.
+      </p>
+    </div>
+
+  </div>
+
+  <div class="callout callout-orange mt-12" style="flex-shrink:0;">
+    <span class="callout-icon">&#10148;</span>
+    <div class="callout-text">
+      <strong>Two worlds, one framework.</strong> Non-urgent (60%) — availability is solvable via automation; serviceability mostly works. Urgent (40%) — fundamentally different supply chain (quick commerce, local vendors, runners). Same 5 requirements, but the solutions diverge. The deep-dive slides cover both.
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 4: RELEVANCE ===================== -->
+<div class="slide" id="s4">
+  <div class="slide-header">
+    <span class="section-label">Relevance — Curation Logic</span>
+    <span class="page-num">4 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">Curation needs to be good enough to auto-send — no human in the loop. Today, a human reviews every link before it goes out.</h2>
+  <p class="subtitle mb-16">Right now the curation engine generates a link, a human reviews it, and the human sends it. The goal is to remove the human. For simple queries like "gift for wife," templates should handle it end-to-end. Today templates cover only 40% of queries — needs to be 100% for simple ones. For complex queries, the curation logic + LLM reflection need to be reliable enough to auto-send.</p>
+
+  <div class="grid-2" style="flex:1;">
+    <div class="flex-col gap-12">
+
+      <div class="card" style="border:2px solid var(--orange);">
+        <h3 style="color:var(--orange); font-size:17px;">How curation works today</h3>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-top:12px;">
+          <div class="flow-step">
+            <span style="color:var(--orange); font-weight:800; width:20px; font-size:15px;">1</span>
+            <div><strong>Query &#8594; Template match.</strong> Hits pre-built lists for pareto queries. Recipient-first for intimate connections (wife, mom, dad). Occasion-first for everything else (birthday, housewarming). Product-specific for flowers &amp; cakes.</div>
+          </div>
+          <div class="flow-arrow">&#8595;</div>
+          <div class="flow-step">
+            <span style="color:var(--orange); font-weight:800; width:20px; font-size:15px;">2</span>
+            <div><strong>&#8805;10 results &#8594; Diversify.</strong> If query is vague ("gifts for wife &#8377;1–2K"), ensure subcategory diversity. If specific ("red roses bouquet"), pull exact matches.</div>
+          </div>
+          <div class="flow-arrow">&#8595;</div>
+          <div class="flow-step">
+            <span style="color:var(--orange); font-weight:800; width:20px; font-size:15px;">3</span>
+            <div><strong>&lt;10 results &#8594; Catalog fallback.</strong> Hit broader catalog, diversify, re-rank.</div>
+          </div>
+          <div class="flow-arrow">&#8595;</div>
+          <div class="flow-step" style="background:var(--orange-light); border:1px solid #FDDCBA;">
+            <span style="color:var(--orange); font-weight:800; width:20px; font-size:15px;">4</span>
+            <div><strong>LLM reflection.</strong> Model evaluates if the final set is right for this query. Quality gate before sending.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#128202;</span>
+        <div class="callout-text">
+          <strong>Currently in progress:</strong> Kappa score annotations per cohort by gifting curators. This gives us inter-annotator agreement on what "relevant" means for each cohort — the foundation for all curation logic improvements.
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-col gap-12">
+      <div class="card">
+        <h3 style="font-size:17px;">The 17 cohorts</h3>
+        <p style="font-size:14px; color:var(--text-muted); margin-bottom:10px;">Recipient-first for intimate connections. Occasion-first for everything else. Product-specific for flowers &amp; cakes.</p>
+        <div class="grid-3" style="gap:8px;">
+          <div style="padding:8px 12px; background:var(--orange-light); border-radius:6px; text-align:center;">
+            <p style="font-size:12px; font-weight:700; color:var(--orange-dark);">RECIPIENT (10)</p>
+          </div>
+          <div style="padding:8px 12px; background:var(--blue-light); border-radius:6px; text-align:center;">
+            <p style="font-size:12px; font-weight:700; color:var(--blue);">OCCASION (5)</p>
+          </div>
+          <div style="padding:8px 12px; background:var(--green-light); border-radius:6px; text-align:center;">
+            <p style="font-size:12px; font-weight:700; color:var(--green);">PRODUCT (2)</p>
+          </div>
+        </div>
+        <table style="font-size:13px; margin-top:8px;">
+          <tbody>
+            <tr><td style="color:var(--orange-dark); font-weight:600;">Wife / Girlfriend</td><td style="color:var(--blue); font-weight:600;">Birthday</td><td style="color:var(--green); font-weight:600;">Flowers &amp; Bouquets</td></tr>
+            <tr><td style="color:var(--orange-dark); font-weight:600;">Husband</td><td style="color:var(--blue); font-weight:600;">Anniversary</td><td style="color:var(--green); font-weight:600;">Cakes</td></tr>
+            <tr><td style="color:var(--orange-dark); font-weight:600;">Mom</td><td style="color:var(--blue); font-weight:600;">Wedding</td><td></td></tr>
+            <tr><td style="color:var(--orange-dark); font-weight:600;">Dad</td><td style="color:var(--blue); font-weight:600;">Baby Shower</td><td></td></tr>
+            <tr><td style="color:var(--orange-dark); font-weight:600;">Parents</td><td style="color:var(--blue); font-weight:600;">Housewarming</td><td></td></tr>
+            <tr><td style="color:var(--orange-dark); font-weight:600;">Toddlers / Kids / Baby</td><td></td><td></td></tr>
+            <tr><td style="color:var(--orange-dark); font-weight:600;">Colleague / Friend</td><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:14px; color:var(--text-secondary); margin-top:10px; line-height:1.5;">
+          All cohorts stocked with ~40 products each. Query routing: "birthday gift for wife" &#8594; Wife/Girlfriend (recipient-first). "Need a housewarming gift" &#8594; Housewarming (occasion-first).
+        </p>
+      </div>
+
+      <div class="card-red">
+        <h3 style="color:var(--red); font-size:16px;">What we need to measure &amp; fix</h3>
+        <ul class="bullets" style="font-size:14px;">
+          <li><strong>Template hit rate: 40% today, needs to be 100% for simple queries.</strong> Simple queries like "gift for wife" or "birthday gift for mom" should be fully handled by templates with no human review needed.</li>
+          <li><strong>Relevance per cohort</strong> — kappa scores from annotations tell us where curation is weakest. Foundation for all improvements. <span class="data-needed">IN PROGRESS</span></li>
+          <li><strong>LLM reflection accuracy</strong> — is the model catching bad recs or rubber-stamping? <strong style="color:var(--text);">Need to set up measurement for this.</strong> <span class="data-needed">SETUP NEEDED</span></li>
+          <li><strong>Ghost rate after R1</strong> — what % don't respond after first curation? <span class="data-needed">WILL ADD DATA</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 5: AVAILABILITY & SERVICEABILITY ===================== -->
+<div class="slide" id="s5">
+  <div class="slide-header">
+    <span class="section-label">Availability &amp; Serviceability — The Other Prerequisite</span>
+    <span class="page-num">5 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">Even perfect relevance doesn't fix FMR if captains still manually check stock. Availability automation is the other half of the prerequisite.</h2>
+  <p class="subtitle mb-14">Curators spend time finding products (relevance problem). Captains spend time checking if those products are available and deliverable (availability problem). Both eat the 50 min FMR. Solving relevance alone won't get FMR to 10 min — captains still check stock manually. Both pipes must flow.</p>
+
+  <div class="grid-2" style="flex:1;">
+    <div class="flex-col gap-12">
+      <div class="card" style="border:2px solid var(--green);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="color:var(--green); font-size:18px; margin:0;">Non-Urgent — 60% of requests</h3>
+          <span class="pill pill-green">Solvable</span>
+        </div>
+        <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin-bottom:14px;">
+          Most brands (non quick-commerce) ship anywhere in India. <strong style="color:var(--text);">Serviceability is mostly solved.</strong> The only blocker is knowing if a product is in stock when the customer says "go."
+        </p>
+        <div class="card-flat" style="margin-bottom:12px;">
+          <h3 style="font-size:15px;">The solve: automated availability checks</h3>
+          <ul class="bullets" style="font-size:14px;">
+            <li><strong>Playwright scripts per brand</strong> — starting with the brand that has max catalog coverage. Browser automation to check stock daily + on-the-fly before sending.</li>
+            <li><strong>Daily sync</strong> — bulk check across catalog. Flag OOS products. Pre-filter them from curation before captains ever see them.</li>
+            <li><strong>On-the-fly validation</strong> — when customer says "go," verify stock in real-time before confirming.</li>
+          </ul>
+        </div>
+        <div class="callout callout-green">
+          <span class="callout-icon">&#127919;</span>
+          <div class="callout-text">
+            <strong>This is the precursor to auto-send AND the FMR fix.</strong> Automated availability removes the #1 captain time sink. Without it, neither auto-send nor fast FMR is possible — even with perfect curation.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-col gap-12">
+      <div class="card" style="border:2px solid var(--purple);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="color:var(--purple); font-size:18px; margin:0;">Urgent — 40% of requests</h3>
+          <span class="pill pill-red">Hard problem</span>
+        </div>
+        <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+          Same day / next day / +1 day. <strong style="color:var(--text);">Panic gifts — birthdays, housewarming, flowers, cakes.</strong> Skews toward occasion and product cohorts. 54% are open-ended. Different vendors: quick commerce, local shops, runners.
+        </p>
+      </div>
+
+      <div class="card" style="border:2px solid var(--orange);">
+        <h3 style="color:var(--orange); font-size:16px;">Strategy: Cohort &#215; Brand matrix</h3>
+        <p style="font-size:14px; color:var(--text-secondary); line-height:1.5; margin-bottom:10px;">
+          Map which urgent cohorts get fulfilled by which brands. For each cell: can we integrate? partner? or is manual the right answer?
+        </p>
+        <table style="font-size:13px;">
+          <thead><tr><th>Urgent Cohort</th><th>Primary Brands</th><th>Path</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Flowers</strong></td><td>IGP, FnP, Local vendors</td><td><span class="pill pill-blue" style="font-size:10px;">Partnership</span></td></tr>
+            <tr><td><strong>Cakes</strong></td><td>Local vendors, Swiggy</td><td><span class="pill pill-yellow" style="font-size:10px;">Evaluate</span></td></tr>
+            <tr><td><strong>Birthday / Housewarming</strong></td><td>Instamart, Nicobar, etc.</td><td><span class="pill pill-purple" style="font-size:10px;">Integration?</span></td></tr>
+            <tr><td><strong>Open-ended (54%)</strong></td><td>Instamart, Blinkit</td><td><span class="pill pill-red" style="font-size:10px;">Hardest</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-flat">
+        <h3 style="font-size:15px;">Current experiment: local shops + runner</h3>
+        <p style="font-size:14px; color:var(--text-secondary); line-height:1.5;">
+          Captains have started sharing local shop options and offering a runner to visit and deliver. This shifts from "we curate and deliver" to "we help you find and we run the errand."
+        </p>
+        <div class="callout callout-orange mt-8">
+          <span class="callout-icon">&#128202;</span>
+          <div class="callout-text">
+            <strong>Open question:</strong> Has conversion changed since this model started? <span class="data-needed">CHECK DATA</span> — If conversions held, build around it. If dropped, customers want curated options, not shop suggestions.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 6: FMR ===================== -->
+<div class="slide" id="s6">
+  <div class="slide-header">
+    <span class="section-label">Speed — First Meaningful Response</span>
+    <span class="page-num">6 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">FMR is 50 min because both finding products and checking availability are manual. Solving one without the other doesn't get us to 10 min.</h2>
+  <p class="subtitle mb-14">This is why relevance and availability are parallel prerequisites, not sequential. Curators spend time finding products (relevance bottleneck). Captains spend time verifying stock and serviceability (availability bottleneck). Both pipes contribute to the 50 min. Both must be automated.</p>
+
+  <div class="grid-2" style="flex:1;">
+    <div class="flex-col gap-12">
+      <div class="card-red">
+        <h3 style="color:var(--red); font-size:17px;">What's eating the 50 minutes</h3>
+        <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin-bottom:14px;">Two things. Nothing else.</p>
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="width:55%; height:40px; background:var(--red); border-radius:6px; display:flex; align-items:center; padding:0 16px;">
+              <span style="color:white; font-size:13px; font-weight:700;">Checking availability &amp; serviceability manually</span>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:45%; height:40px; background:var(--orange); border-radius:6px; display:flex; align-items:center; padding:0 16px;">
+              <span style="color:white; font-size:13px; font-weight:700;">Finding products manually</span>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="card-flat" style="padding:14px;">
+            <p style="font-size:14px; color:var(--text-secondary); line-height:1.5;">
+              <strong style="color:var(--red);">Availability &amp; serviceability</strong> — captains manually check if products are in stock and deliverable. Solved by <strong style="color:var(--text);">playwright scripts</strong> for non-urgent. Urgent has a longer path (cohort &#215; brand matrix).
+            </p>
+          </div>
+          <div class="card-flat" style="padding:14px;">
+            <p style="font-size:14px; color:var(--text-secondary); line-height:1.5;">
+              <strong style="color:var(--orange);">Finding products</strong> — curators manually browse and pick products. Solved by <strong style="color:var(--text);">curation logic automation</strong> (relevance engine). Currently being built.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-red">
+        <span class="callout-icon">&#9888;&#65039;</span>
+        <div class="callout-text">
+          <strong>Both must be solved.</strong> Automate curation logic alone — captains still manually check availability. Automate availability alone — curators still manually find products. FMR only drops to 10 min when both are automated.
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-col gap-12">
+      <div class="card" style="border:2px solid var(--green);">
+        <h3 style="color:var(--green); font-size:17px;">Why speed is the unlock for 40%</h3>
+        <div style="display:flex; gap:14px; margin:12px 0;">
+          <div class="stat-block" style="flex:1; background:var(--red-light); border-radius:8px;">
+            <p class="stat-number red" style="font-size:32px;">16%</p>
+            <p class="stat-label">1st round conversion</p>
+          </div>
+          <div class="stat-block" style="flex:1; background:var(--green-light); border-radius:8px;">
+            <p class="stat-number green" style="font-size:32px;">46%</p>
+            <p class="stat-label">Observed with 4 rounds</p>
+          </div>
+        </div>
+        <p style="font-size:15px; color:var(--text-secondary); line-height:1.6;">
+          The delta is the multi-round loop. At 50 min/round, <strong style="color:var(--text);">4 rounds = 3+ hours.</strong> At 10 min/round, 4 rounds = 40 min — entirely feasible. <strong style="color:var(--text);">Speed makes the 40% conversion strategy possible.</strong>
+        </p>
+      </div>
+
+      <div class="card" style="border:2px solid var(--orange);">
+        <h3 style="color:var(--orange); font-size:17px;">The path to 10 min FMR</h3>
+        <table style="font-size:14px; margin-top:8px;">
+          <thead><tr><th>Fix</th><th>What it solves</th><th>Impact</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Availability automation</strong><br/><span class="text-muted" style="font-size:12px;">Playwright scripts for all brands</span></td><td>Captains stop checking stock manually. Non-urgent: fully automated. Urgent: longer path via cohort &#215; brand matrix.</td><td class="text-green font-bold">High</td></tr>
+            <tr><td><strong>Curation logic automation</strong><br/><span class="text-muted" style="font-size:12px;">Relevance engine</span></td><td>Curators stop manually finding and browsing for products. Engine generates relevant options automatically.</td><td class="text-green font-bold">High</td></tr>
+            <tr><td><strong>Deterministic signals</strong><br/><span class="text-muted" style="font-size:12px;">Storefront journey</span></td><td>Structured feedback replaces free-text guesswork. Customer taps like/dislike instead of typing. Round 2+ refinement becomes instant.</td><td class="text-green font-bold">High</td></tr>
+            <tr><td><strong>Auto-loop</strong><br/><span class="text-muted" style="font-size:12px;">Agent generates R2+</span></td><td>System auto-generates next round from signals. Captain reviews, doesn't rebuild. Collapses round-to-round time.</td><td class="text-green font-bold">High</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:14px; color:var(--text-muted); margin-top:10px;">All four contribute. Availability + curation logic remove the manual work. Signals + auto-loop make multi-round fast.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 7: FEEDBACK LOOP ===================== -->
+<div class="slide" id="s7">
+  <div class="slide-header">
+    <span class="section-label">The Feedback Loop</span>
+    <span class="page-num">7 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">16% on round 1. 46% observed by round 4. The multi-round loop is the conversion engine — but it needs structured signals and auto-generation to work at speed.</h2>
+  <p class="subtitle mb-14">Once relevance and availability are solved (making FMR fast enough for multiple rounds), the feedback loop compounds conversion. But today the loop is slow, signals are weak, and nothing is automated.</p>
+
+  <div class="grid-2" style="flex:1;">
+    <div class="flex-col gap-12">
+      <div class="card-red">
+        <h3 style="color:var(--red); font-size:17px;">Today's loop is broken</h3>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
+          <div class="flow-step" style="background:var(--red-light);">
+            <div><strong>Round 1:</strong> Sent after ~50 min. Customer may have already ghosted.</div>
+          </div>
+          <div class="flow-arrow">&#8595; customer responds (free text) &#8595;</div>
+          <div class="flow-step" style="background:var(--red-light);">
+            <div><strong>Captain interprets</strong> — "I liked option 2 but cheaper" is free text. Captain guesses, manually curates round 2.</div>
+          </div>
+          <div class="flow-arrow">&#8595; another 30–50 min &#8595;</div>
+          <div class="flow-step" style="background:var(--red-light);">
+            <div><strong>Round 2 sent.</strong> Repeat. 4 rounds = <strong style="color:var(--red);">3+ hours.</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border:2px solid var(--green);">
+        <h3 style="color:var(--green); font-size:17px;">What the loop should look like</h3>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
+          <div class="flow-step" style="background:var(--green-light);">
+            <div><strong>Round 1:</strong> Auto-sent in &lt;10 min. Availability pre-verified.</div>
+          </div>
+          <div class="flow-arrow">&#8595; structured signals &#8595;</div>
+          <div class="flow-step" style="background:var(--green-light);">
+            <div><strong>Customer taps</strong> — like/dislike per product. "More like this." Price/category filters. Deterministic, not free text.</div>
+          </div>
+          <div class="flow-arrow">&#8595; auto-loop triggers &#8595;</div>
+          <div class="flow-step" style="background:var(--green-light);">
+            <div><strong>Round 2 auto-generated</strong> by curation agent using signals. Captain reviews, doesn't rebuild.</div>
+          </div>
+          <div class="flow-arrow">&#8595;</div>
+          <div class="flow-step" style="background:var(--green-light); border:1px solid #A7F3D0;">
+            <div><strong>4 rounds in &lt;45 min total.</strong> Each round smarter. Conversion approaches 40%.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-col gap-12">
+      <div class="card" style="border:2px solid var(--orange);">
+        <h3 style="color:var(--orange); font-size:17px;">What we need to build on the storefront</h3>
+        <ul class="bullets" style="font-size:15px;">
+          <li><strong>Deterministic signals per product</strong> — thumbs up/down, "more like this," "wrong category," "too expensive." Each maps directly to a curation adjustment.</li>
+          <li><strong>Quick filters post-R1</strong> — "only under &#8377;1500" or "only chocolate gifts." Become constraints for round 2.</li>
+          <li><strong>Comparison / shortlisting</strong> — save favorites across rounds. Build a consideration set, not binary yes/no.</li>
+          <li><strong>"Select this" with context</strong> — "this exact product" vs "something like this." Reduces back-and-forth.</li>
+        </ul>
+      </div>
+
+      <div class="card-accent">
+        <h3 style="font-size:16px;">Auto-loop: the automation play</h3>
+        <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin-bottom:10px;">
+          Once recommendations are sent and customer responds, the <strong style="color:var(--text);">curation agent auto-generates the next set</strong> from structured signals. Captain reviews and approves — doesn't rebuild. Collapses round-to-round time from 50 min to minutes.
+        </p>
+        <p style="font-size:14px; color:var(--text-muted);">
+          Prerequisite: storefront signals must be structured. Auto-loop on free text is unreliable.
+        </p>
+      </div>
+
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#128161;</span>
+        <div class="callout-text">
+          <strong>The virtuous cycle:</strong> Better signals &#8594; smarter auto-loop &#8594; faster rounds &#8594; more rounds happen &#8594; higher conversion &#8594; more data &#8594; smarter curation. The storefront signals are the ignition.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 8: COHORT OPTIMIZATION ===================== -->
+<div class="slide" id="s8">
+  <div class="slide-header">
+    <span class="section-label">Cohort Optimization</span>
+    <span class="page-num">8 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">Repeat users gift the same people. We need memory, expanded catalogs, and monthly refresh to keep it fresh.</h2>
+  <p class="subtitle mb-14">A user who sent flowers to their wife last month will gift her again. If we show the same 40 products, the experience degrades with every return visit.</p>
+
+  <div class="grid-2" style="flex:1;">
+    <div class="flex-col gap-12">
+
+      <div class="card" style="border:2px solid var(--purple);">
+        <h3 style="color:var(--purple); font-size:17px;">The repeat user problem</h3>
+        <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin-bottom:14px;">
+          Each user gifts the same recipients repeatedly. With 40 options per cohort, a user who's seen 30 across 3 occasions has a <strong style="color:var(--text);">degrading first-curation experience</strong> every time.
+        </p>
+        <div style="display:flex; gap:14px;">
+          <div class="stat-block" style="flex:1; background:var(--purple-light); border-radius:8px;">
+            <p class="stat-number" style="font-size:34px; color:var(--purple);">40</p>
+            <p class="stat-label">Per cohort today</p>
+          </div>
+          <div style="display:flex; align-items:center; color:var(--text-muted); font-size:24px;">&#8594;</div>
+          <div class="stat-block" style="flex:1; background:var(--green-light); border-radius:8px;">
+            <p class="stat-number green" style="font-size:34px;">80</p>
+            <p class="stat-label">Target per cohort</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:16px;">What "memory" means</h3>
+        <ul class="bullets" style="font-size:15px;">
+          <li><strong>Track what's been recommended</strong> — per user, per recipient. Don't repeat.</li>
+          <li><strong>Track what converted</strong> — weight similar products higher next time.</li>
+          <li><strong>Track what was rejected</strong> — feed dislike signals into future curation.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="flex-col gap-12">
+      <div class="card" style="border:2px solid var(--orange);">
+        <h3 style="color:var(--orange); font-size:17px;">Expansion strategy</h3>
+        <ul class="bullets" style="font-size:15px;">
+          <li><strong>40 &#8594; 80 products per cohort.</strong> Double depth. Headroom for repeats and better R1 diversification.</li>
+          <li><strong>Monthly refresh.</strong> New products in, underperformers out. Seasonal relevance.</li>
+          <li><strong>Fill rate tracking per cohort.</strong> Identify thin cohorts before they hurt conversion.</li>
+        </ul>
+      </div>
+
+      <div class="card-flat">
+        <h3 style="font-size:16px;">Conversion per cohort — baseline needed</h3>
+        <table style="font-size:13px;">
+          <thead><tr><th>Cohort</th><th class="text-right">Products</th><th class="text-right">Conversion</th><th class="text-right">Repeat %</th></tr></thead>
+          <tbody>
+            <tr><td>Wife / Girlfriend</td><td class="text-right font-mono">40</td><td class="text-right"><span class="data-needed">TBD</span></td><td class="text-right"><span class="data-needed">TBD</span></td></tr>
+            <tr><td>Birthday</td><td class="text-right font-mono">40</td><td class="text-right"><span class="data-needed">TBD</span></td><td class="text-right"><span class="data-needed">TBD</span></td></tr>
+            <tr><td>Flowers &amp; Bouquets</td><td class="text-right font-mono">40</td><td class="text-right"><span class="data-needed">TBD</span></td><td class="text-right"><span class="data-needed">TBD</span></td></tr>
+            <tr><td>Housewarming</td><td class="text-right font-mono">40</td><td class="text-right"><span class="data-needed">TBD</span></td><td class="text-right"><span class="data-needed">TBD</span></td></tr>
+            <tr><td>Colleague</td><td class="text-right font-mono">40</td><td class="text-right"><span class="data-needed">TBD</span></td><td class="text-right"><span class="data-needed">TBD</span></td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:8px;">Highest-conversion + highest-repeat cohorts get expanded first.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 9: POST-PAYMENT ===================== -->
+<div class="slide" id="s9">
+  <div class="slide-header">
+    <span class="section-label">Post-Payment</span>
+    <span class="page-num">9 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">Curation ends at payment. But the gifting experience doesn't — order placement, delivery, and tracking must be seamless.</h2>
+  <p class="subtitle mb-16">A broken post-payment experience destroys trust for the next occasion. Four things need to work.</p>
+
+  <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; flex:1; align-content:start;">
+    <div class="card" style="border-top:4px solid var(--orange); padding:24px 18px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Order Placement</h3>
+      <p style="font-size:15px; color:var(--text-secondary); line-height:1.6;">
+        <strong style="color:var(--text);">Vendor integrations.</strong> Once customer pays, order placed automatically — no captain manually ordering on 5 different websites.
+      </p>
+      <p style="font-size:13px; color:var(--text-muted); margin-top:10px;">Integration work needed per vendor.</p>
+    </div>
+
+    <div class="card" style="border-top:4px solid var(--green); padding:24px 18px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Porter Delivery</h3>
+      <p style="font-size:15px; color:var(--text-secondary); line-height:1.6;">
+        <strong style="color:var(--text);">Local delivery via Porter.</strong> Spec being written. Documented approach for future integrations.
+      </p>
+      <p style="font-size:13px; color:var(--text-muted); margin-top:10px;">Spec in progress. PR to be raised.</p>
+    </div>
+
+    <div class="card" style="border-top:4px solid var(--blue); padding:24px 18px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Runner App</h3>
+      <p style="font-size:15px; color:var(--text-secondary); line-height:1.6;">
+        <strong style="color:var(--text);">Urgent/local fulfillment.</strong> Runner visits store, picks up, delivers. Purpose-built workflow needed.
+      </p>
+      <p style="font-size:13px; color:var(--text-muted); margin-top:10px;">Owner: Divyansh. In development.</p>
+    </div>
+
+    <div class="card" style="border-top:4px solid var(--purple); padding:24px 18px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Tracking</h3>
+      <p style="font-size:15px; color:var(--text-secondary); line-height:1.6;">
+        <strong style="color:var(--text);">Customer must know where their gift is.</strong> Tracking details for every order — vendor, Porter, or runner.
+      </p>
+      <p style="font-size:13px; color:var(--text-muted); margin-top:10px;">SOP being defined.</p>
+    </div>
+  </div>
+
+  <div class="callout callout-orange mt-16" style="flex-shrink:0;">
+    <span class="callout-icon">&#128161;</span>
+    <div class="callout-text">
+      <strong>Post-payment reliability drives repeat usage.</strong> A perfectly curated gift that arrives late or without tracking destroys willingness to gift through us again. This doesn't drive first conversion — it drives every one after that.
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 10: ROADMAP ===================== -->
+<div class="slide" id="s10">
+  <div class="slide-header">
+    <span class="section-label">Roadmap</span>
+    <span class="page-num">10 / 10</span>
+  </div>
+
+  <h2 style="font-size:28px; margin-bottom:8px;">Prerequisites ship in 1 week with 2 engineers. Then the storefront journey makes everything work well. Then we scale.</h2>
+  <p class="subtitle mb-14">The building blocks are straightforward and fast. The real unlock is the purpose-built storefront journey that captures structured signals — that's what makes the auto-loop effective and the multi-round strategy possible.</p>
+
+  <div class="grid-2" style="flex:1;">
+    <div class="flex-col gap-10">
+
+      <div class="card" style="border:2px solid var(--red); border-top:4px solid var(--red);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="color:var(--red); font-size:18px; margin:0;">Phase 1 — Prerequisites</h3>
+          <span class="pill pill-red">1 week &middot; 2 engineers</span>
+        </div>
+        <ul class="bullets" style="font-size:14px;">
+          <li><strong>Relevance / curation logic</strong> — kappa score annotations per cohort. Improvements to curation engine based on findings. Makes product finding automated.</li>
+          <li><strong>Playwright scripts for all brands</strong> — automated availability and serviceability checks across the catalog. The precursor to auto-send and the FMR fix.</li>
+          <li><strong>Auto-loop (v1)</strong> — once a recommendation is sent, system auto-generates next round. Works with free text initially, becomes much better with structured signals from Phase 2.</li>
+        </ul>
+      </div>
+
+      <div class="card" style="border:2px solid var(--orange); border-top:4px solid var(--orange);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="color:var(--orange); font-size:18px; margin:0;">Phase 2 — Storefront Journey</h3>
+          <span class="pill pill-yellow">Storefront team</span>
+        </div>
+        <p style="font-size:14px; color:var(--text-secondary); line-height:1.5; margin-bottom:10px;">
+          The purpose-built storefront journey that captures structured signals. <strong style="color:var(--text);">This is what makes Phase 1's auto-loop work efficiently.</strong>
+        </p>
+        <ul class="bullets" style="font-size:14px;">
+          <li><strong>Deterministic signals</strong> — like/dislike per product, "more like this," "too expensive," category filters. Structured input for the curation agent.</li>
+          <li><strong>Quick refinement flows</strong> — after R1, customer can narrow by price, category, style. Constraints feed directly into R2.</li>
+          <li><strong>Comparison / shortlisting</strong> — save favorites across rounds. Build a consideration set.</li>
+          <li><strong>Auto-loop becomes effective</strong> — structured signals replace free-text guesswork. R2+ generated reliably and fast.</li>
+        </ul>
+      </div>
+
+      <div class="card" style="border:2px solid var(--green); border-top:4px solid var(--green);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="color:var(--green); font-size:18px; margin:0;">Phase 3 — Scale &amp; Optimize</h3>
+          <span class="pill pill-red">Needs to start</span>
+        </div>
+        <div class="callout callout-red" style="margin-bottom:10px; padding:12px 16px;">
+          <span class="callout-icon">&#9888;&#65039;</span>
+          <div class="callout-text" style="font-size:14px;">
+            <strong>User memory is critical and must start now.</strong> Track gifts sent per recipient, what converted, what was rejected. Without this, repeat users get stale recommendations. This is not a nice-to-have — it's core to the gifting experience.
+          </div>
+        </div>
+        <ul class="bullets" style="font-size:14px;">
+          <li><strong>Cohort expansion 40 &#8594; 80</strong> + monthly refresh cycle. Gives headroom for repeat users and better R1 diversity.</li>
+          <li><strong>Urgent: cohort &#215; brand matrix</strong> — partnerships and integrations per cell. Validate or replace runner model.</li>
+          <li><strong>Post-payment integrations</strong> — order placement automation, Porter delivery, tracking.</li>
+          <li><strong>Full auto-send for non-urgent</strong> — end-to-end. Captain as reviewer only.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="flex-col gap-10">
+      <div class="card" style="border:2px solid var(--orange); flex:1;">
+        <h3 style="color:var(--orange); font-size:17px; margin-bottom:10px;">How it flows</h3>
+        <div class="tl">
+          <div class="tl-item active">
+            <p class="tl-date">Week 1</p>
+            <p class="tl-title">Relevance + playwright + auto-loop (v1)</p>
+            <p class="tl-desc">2 engineers. Curation logic improved, availability automated for all brands, auto-loop wired up with free text signals.</p>
+          </div>
+          <div class="tl-item active">
+            <p class="tl-date">Unlocks &#8595;</p>
+            <p class="tl-title">FMR drops to ~10 min</p>
+            <p class="tl-desc">No more manual product finding. No more manual stock checking. Both pipes automated.</p>
+          </div>
+          <div class="tl-item active">
+            <p class="tl-date">Storefront team &#8595;</p>
+            <p class="tl-title">Purpose-built journey ships</p>
+            <p class="tl-desc">Structured signals live. Auto-loop goes from "works" to "works well." Multi-round becomes reliable.</p>
+          </div>
+          <div class="tl-item active">
+            <p class="tl-date">Unlocks &#8595;</p>
+            <p class="tl-title">4 rounds in &lt;45 min</p>
+            <p class="tl-desc">Fast loop, smart iteration, structured signals. Conversion approaches 40%.</p>
+          </div>
+          <div class="tl-item active">
+            <p class="tl-date">Scale &#8595;</p>
+            <p class="tl-title">User memory + cohort expansion</p>
+            <p class="tl-desc">Track gifts per recipient. Expand to 80 per cohort. Monthly refresh. Repeat users get fresh, personalized curation.</p>
+          </div>
+          <div class="tl-item future">
+            <p class="tl-date">Parallel track &#8595;</p>
+            <p class="tl-title">Urgent: cohort &#215; brand matrix</p>
+            <p class="tl-desc">Partnerships and integrations per cell. Runner model validated or replaced.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-orange">
+        <span class="callout-icon">&#128640;</span>
+        <div class="callout-text">
+          <strong>The end state:</strong> Non-urgent auto-sends in &lt;10 min with verified availability. Structured signals power auto-loop. 4 rounds in &lt;45 min. User memory keeps it fresh for repeat gifters. Conversion hits 40%. Captain shifts from builder to reviewer.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end deck -->
+
+<div class="progress-bar" id="progress"></div>
+<div class="nav">
+  <button onclick="prev()" id="prevBtn">&#8592; Prev</button>
+  <button onclick="next()" id="nextBtn">Next &#8594;</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let current = 0;
+  const total = slides.length;
+  function show(n) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(n, total - 1));
+    slides[current].classList.add('active');
+    document.getElementById('progress').style.width = ((current + 1) / total * 100) + '%';
+    document.getElementById('prevBtn').style.opacity = current === 0 ? 0.3 : 1;
+    document.getElementById('nextBtn').style.opacity = current === total - 1 ? 0.3 : 1;
+  }
+  function next() { show(current + 1); }
+  function prev() { show(current - 1); }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  });
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) { diff > 0 ? next() : prev(); }
+  });
+  show(0);
+</script>
+</body>
+</html>
